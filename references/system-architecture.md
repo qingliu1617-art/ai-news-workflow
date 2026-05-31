@@ -25,7 +25,20 @@
 
 一句话概括：
 
-> 多源抓取 → 统一入库 → AI 分类打分 → 核查与去重 → 日报推送 → 周报沉淀。
+> RSS + 公众号聚合 API + Twitter/X 网页端 API → 统一入库 → AI 分类打分 → 核查与去重 → 日报推送 → 周报沉淀。
+
+## 混合采集架构
+
+不同来源按各自适合的方式抓取，不要统一假设为 RSS：
+
+| 来源 | 默认入口 | 说明 |
+| --- | --- | --- |
+| 媒体网站 | 标准 RSS | 获取标题、链接、发布时间、摘要或部分 feed content |
+| 微信公众号 | “今天看啥”第三方 API | 按公众号 `slug` 拉文章列表和 `original_url`，通常不含正文 |
+| Twitter/X | 网页端 API | 使用独立监控流程抓取推文内容、链接和时间 |
+| 网站正文 / 微信正文 | 按需页面解析 | 作为后处理补抓，不是主抓取流程默认入口 |
+
+详细配置、接口和能力边界见 `source-map.md`。
 
 ## 推荐频率
 
@@ -43,8 +56,11 @@
 - `twitter_accounts.yaml`：监控账号
 
 ### 执行层
-- `fetcher.py`：RSS / 公众号抓取
-- `twitter_monitor.py`：Twitter/X 抓取
+- `fetcher.py`：按来源类型分发 RSS 与公众号抓取
+  - `type: rss` → 标准 RSS 抓取
+  - `type: jintiankansha` → “今天看啥”API 抓取公众号文章列表和原文链接
+- `twitter_monitor.py`：通过网页端 API 抓取 Twitter/X 监控账号
+- 正文补抓模块：按需解析媒体网页或微信公众号文章页
 - `auto_classify.py`：分类、打分、标题翻译
 - `daily_push.py`：日报生成
 - `feedback.py`：记录 adopted / skipped 反馈
